@@ -15,6 +15,7 @@ data class PostEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long,
     val author: String,
+    val authorId: Long,
     val authorAvatar: String?,
     val content: String,
     val published: Long,
@@ -32,6 +33,7 @@ data class PostEntity(
     fun toPost(): Post = Post(
         id = this.id,
         author = this.author,
+        authorId = this.authorId,
         authorAvatar = this.authorAvatar,
         content = this.content,
         published = java.time.Instant.ofEpochMilli(published),
@@ -49,6 +51,7 @@ data class PostEntity(
             PostEntity(
                 id = post.id,
                 author = post.author,
+                authorId = post.authorId,
                 authorAvatar = post.authorAvatar,
                 content = post.content,
                 published = post.published.toEpochMilli(),

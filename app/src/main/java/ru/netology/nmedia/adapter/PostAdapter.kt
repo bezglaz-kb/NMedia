@@ -87,6 +87,8 @@ class PostAdapter(
                 like.text = formatCount(post.likes)
                 like.isChecked = post.likedByMe
 
+                menu.isVisible = post.ownedByMe
+
                 menu.setOnClickListener {
                     PopupMenu(it.context, it).apply {
                         inflate(R.menu.post_menu)

@@ -12,18 +12,28 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.create
 import retrofit2.http.Body
 import retrofit2.http.DELETE
+import retrofit2.http.Field
+import retrofit2.http.FormUrlEncoded
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.Part
 import retrofit2.http.Path
+import ru.netology.nmedia.authorization.AppAuth
 import ru.netology.nmedia.dto.Media
 import ru.netology.nmedia.dto.Post
+import ru.netology.nmedia.dto.Token
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 private val client = OkHttpClient.Builder()
     .connectTimeout(30, TimeUnit.SECONDS)
+    .addInterceptor { chain ->
+        val request = AppAuth.getInstance().state.value?.token?.let {
+            chain.request().newBuilder().addHeader("Authorization", it).build()
+        } ?: chain.request()
+        chain.proceed(request)
+    }
     .build()
 
 private val gson = GsonBuilder()
@@ -44,6 +54,13 @@ private val retrofit = Retrofit.Builder()
     .build()
 
 interface PostApi {
+
+    @FormUrlEncoded
+    @POST("users/authentication")
+    suspend fun updateUser(
+        @Field("login") login: String,
+        @Field("pass") pass: String
+    ): Response<Token>
     @GET("posts")
     suspend fun getAll(): List<Post>
 
@@ -65,6 +82,7 @@ interface PostApi {
     @Multipart
     @POST("media")
     suspend fun upload(@Part file: MultipartBody.Part): Media
+
     companion object {
         val service: PostApi by lazy {
             retrofit.create()

@@ -26,4 +26,11 @@
     <string name="save">Save</string>
     <string name="image_picker_error">Image picker error</string>
     <string name="post_attachment">Post attachment</string>
+    <string name="sign_in">Sign in</string>
+    <string name="sign_up">Sign up</string>
+    <string name="logout">Logout</string>
+    <string name="login">Login</string>
+    <string name="password">Password</string>
+    <string name="error_empty_fields">Field is empty!</string>
+    <string name="auth_error">Authorization error</string>
 </resources>

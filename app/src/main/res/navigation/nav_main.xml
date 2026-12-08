@@ -46,4 +46,13 @@
         android:name="ru.netology.nmedia.fragment.ImageFragment"
         android:label="@string/post_attachment"
         tools:layout="@layout/fragment_image" />
+    <action
+        android:id="@+id/action_global_signInFragment"
+        app:destination="@id/signInFragment" />
+
+    <fragment
+        android:id="@+id/signInFragment"
+        android:name="ru.netology.nmedia.fragment.SignInFragment"
+        android:label="@string/sign_in"
+        tools:layout="@layout/fragment_sign_in" />
 </navigation>

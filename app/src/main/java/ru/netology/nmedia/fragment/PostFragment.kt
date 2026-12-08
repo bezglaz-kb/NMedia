@@ -111,6 +111,7 @@ class PostFragment : Fragment() {
                         }
                     }.show()
                 }
+                menu.isVisible = post.ownedByMe
             }
         }
 
