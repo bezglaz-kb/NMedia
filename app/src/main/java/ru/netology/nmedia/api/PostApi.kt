@@ -22,6 +22,7 @@ import retrofit2.http.Path
 import ru.netology.nmedia.authorization.AppAuth
 import ru.netology.nmedia.dto.Media
 import ru.netology.nmedia.dto.Post
+import ru.netology.nmedia.dto.PushToken
 import ru.netology.nmedia.dto.Token
 import java.time.Instant
 import java.util.concurrent.TimeUnit
@@ -82,6 +83,9 @@ interface PostApi {
     @Multipart
     @POST("media")
     suspend fun upload(@Part file: MultipartBody.Part): Media
+
+    @POST("users/push-token")
+    suspend fun sendPushToken(@Body token: PushToken)
 
     companion object {
         val service: PostApi by lazy {

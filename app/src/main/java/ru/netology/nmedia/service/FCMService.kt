@@ -12,6 +12,8 @@ import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.google.gson.Gson
+import ru.netology.nmedia.authorization.AppAuth
+import kotlin.jvm.java
 import kotlin.random.Random
 
 class FCMService : FirebaseMessagingService() {
@@ -36,61 +38,35 @@ class FCMService : FirebaseMessagingService() {
     }
 
     override fun onNewToken(token: String) {
-        print(token)
+        AppAuth.getInstance().sendPushToken(token)
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        message.data[action]?.let {
+        message.data[content]?.let { rawContent ->
             try {
-                when (Action.valueOf(it)) {
-                    Action.LIKE -> handleLike(
-                        gson.fromJson(
-                            message.data[content],
-                            Like::class.java
-                        )
-                    )
+                val pushMessage = gson.fromJson(rawContent, PushMessage::class.java)
+                val currentUserId = AppAuth.getInstance().state.value?.id ?: 0L
 
-                    Action.NEW_POST -> handleNewPost(
-                        gson.fromJson(
-                            message.data[content],
-                            Post::class.java
-                        )
-                    )
+                when (pushMessage.recipientId) {
+                    null -> handlePushMessage(pushMessage)
+                    currentUserId -> handlePushMessage(pushMessage)
+                    0L -> AppAuth.getInstance().sendPushToken()
+                    else -> AppAuth.getInstance().sendPushToken()
                 }
-            } catch (e: IllegalArgumentException) {
+            } catch (e: Exception) {
                 e.printStackTrace()
             }
         }
     }
 
-    private fun handleLike(content: Like) {
+    private fun handlePushMessage(message: PushMessage) {
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(
-                getString(
-                    R.string.notification_user_liked,
-                    content.userName,
-                    content.postAuthor,
-                )
-            )
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .build()
-
-        notify(notification)
-    }
-
-    private fun handleNewPost(content: Post) {
-        val fullText = getString(
-            R.string.notification_user_posted,
-            content.postAuthor,
-            content.postContent
-        )
-        val notification = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentText(fullText)
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(message.content)
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .bigText(fullText)
+                    .bigText(message.content)
             )
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
@@ -107,21 +83,7 @@ class FCMService : FirebaseMessagingService() {
     }
 }
 
-
-enum class Action {
-    LIKE, NEW_POST
-}
-
-data class Like(
-    val userId: Long,
-    val userName: String,
-    val postId: Long,
-    val postAuthor: String,
-)
-
-data class Post(
-    val userId: Long,
-    val postAuthor: String,
-    val postId: Long,
-    val postContent: String
+data class PushMessage(
+    val recipientId: Long?,
+    val content: String,
 )
