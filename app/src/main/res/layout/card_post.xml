@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/postCard"
@@ -45,12 +44,12 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/menu"
-        style="@style/Widget.Material3.Button.IconButton"
-        android:minHeight="0dp"
-        android:minWidth="0dp"
+        style="@style/Widget.MaterialComponents.Button.TextButton.Icon"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:contentDescription="@string/description_post_menu"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
         app:icon="@drawable/baseline_more_vert_24"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -77,18 +76,18 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:adjustViewBounds="true"
+        android:contentDescription="@string/post_attachment"
         android:scaleType="fitCenter"
         android:visibility="gone"
-        android:contentDescription="@string/post_attachment"
-        app:layout_constraintTop_toBottomOf="@id/content"
-        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/content"
         tools:src="@tools:sample/backgrounds/scenic"
         tools:visibility="visible" />
 
-       <com.google.android.material.button.MaterialButton
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/like"
-        style="@style/Widget.Material3.Button.TextButton.Icon"
+        style="@style/Widget.MaterialComponents.Button.TextButton.Icon"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/padding"
@@ -98,13 +97,14 @@
         android:insetBottom="0dp"
         android:minWidth="0dp"
         android:minHeight="0dp"
+        app:backgroundTint="@android:color/transparent"
         app:icon="@drawable/ic_like_selector"
         app:iconTint="@color/like_selector"
         app:layout_constraintTop_toBottomOf="@id/attachment" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/share"
-        style="@style/Widget.Material3.Button.TextButton.Icon"
+        style="@style/Widget.MaterialComponents.Button.TextButton.Icon"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/padding"
@@ -113,9 +113,9 @@
         android:insetBottom="0dp"
         android:minWidth="0dp"
         android:minHeight="0dp"
+        android:textColor="?attr/colorControlNormal"
         app:icon="@drawable/baseline_share_24"
         app:iconTint="?attr/colorControlNormal"
-        android:textColor="?attr/colorControlNormal"
         app:layout_constraintStart_toEndOf="@id/like"
         app:layout_constraintTop_toTopOf="@id/like" />
 

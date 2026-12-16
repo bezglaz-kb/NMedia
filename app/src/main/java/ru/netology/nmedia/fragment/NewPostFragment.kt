@@ -16,6 +16,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import com.github.dhaval2404.imagepicker.ImagePicker
+import dagger.hilt.android.AndroidEntryPoint
 import ru.netology.nmedia.R
 import ru.netology.nmedia.databinding.FragmentNewPostBinding
 import ru.netology.nmedia.util.AndroidUtils
@@ -23,11 +24,14 @@ import ru.netology.nmedia.util.StringArg
 import ru.netology.nmedia.viewmodel.PostViewModel
 import kotlin.getValue
 
+@AndroidEntryPoint
 class NewPostFragment : Fragment() {
+
     private val viewModel: PostViewModel by activityViewModels()
 
     val imagePickerLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult())
+        { result ->
             val uri = result.data?.data
             if (result.resultCode == ImagePicker.RESULT_ERROR) {
                 Toast.makeText(
@@ -86,33 +90,6 @@ class NewPostFragment : Fragment() {
             },
             viewLifecycleOwner,
         )
-
-//        requireActivity().addMenuProvider(
-//            object : MenuProvider {
-//                override fun onCreateMenu(
-//                    menu: Menu,
-//                    menuInflater: MenuInflater
-//                ) {
-//                    menuInflater.inflate(R.menu.new_post_menu, menu)
-//                }
-//
-//                override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-//                    android.util.Log.d("DEBUG_SAVE", "1. Клик по меню, id = ${menuItem.itemId}")
-//                    return when (menuItem.itemId) {
-//                        R.id.save -> {
-//                            android.util.Log.d("DEBUG_SAVE", "2. Вызываем save(), фото = ${viewModel.photo.value}")
-//                            viewModel.changeContent(binding.edit.text.toString())
-//                            viewModel.save()
-//                            AndroidUtils.hideKeyboard(requireView())
-//                            true
-//                        }
-//                        else -> false
-//                    }
-//                }
-//            },
-//            viewLifecycleOwner,
-//            androidx.lifecycle.Lifecycle.State.RESUMED
-//        )
 
         binding.takePhoto.setOnClickListener {
             ImagePicker.with(this)

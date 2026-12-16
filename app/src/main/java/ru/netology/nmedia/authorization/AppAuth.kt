@@ -3,6 +3,11 @@ package ru.netology.nmedia.authorization
 import android.content.Context
 import androidx.core.content.edit
 import com.google.firebase.messaging.FirebaseMessaging
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,8 +17,19 @@ import kotlinx.coroutines.tasks.await
 import ru.netology.nmedia.api.PostApi
 import ru.netology.nmedia.dto.PushToken
 import ru.netology.nmedia.dto.Token
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class AppAuth private constructor(context: Context) {
+@Singleton
+class AppAuth @Inject constructor(
+    @ApplicationContext
+    private val context: Context) {
+
+    companion object {
+        private const val TOKEN_KEY = "TOKEN_KEY"
+        private const val ID_KEY = "ID_KEY"
+    }
+
     private val prefs = context.getSharedPreferences("auth", Context.MODE_PRIVATE)
 
     private val _state = MutableStateFlow<Token?>(null)
@@ -47,31 +63,21 @@ class AppAuth private constructor(context: Context) {
         sendPushToken()
     }
 
+    @InstallIn(SingletonComponent::class)
+    @EntryPoint
+    interface AppAuthEntryPoint {
+        fun getPostApi(): PostApi
+    }
+
     fun sendPushToken(token: String? = null) {
         CoroutineScope(Dispatchers.IO).launch {
             runCatching {
-                PostApi.service.sendPushToken(
+                val entryPoint = EntryPointAccessors.fromApplication(context, AppAuthEntryPoint::class.java)
+               entryPoint.getPostApi().sendPushToken(
                     PushToken(token ?: FirebaseMessaging.getInstance().token.await())
                 )
             }
         }
     }
-
-    companion object {
-        @Volatile
-        private var INSTANCE: AppAuth? = null
-
-        private const val ID_KEY = "ID_KEY"
-        private const val TOKEN_KEY = "TOKEN_KEY"
-
-        fun getInstance(): AppAuth = requireNotNull(INSTANCE) {
-            "Need init() first"
-        }
-
-        fun init(context: Context) {
-            INSTANCE = AppAuth(context.applicationContext).apply {
-                sendPushToken()
-            }
-        }
-    }
 }
+

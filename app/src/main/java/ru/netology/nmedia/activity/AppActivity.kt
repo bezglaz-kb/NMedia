@@ -18,14 +18,26 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.navigation.fragment.NavHostFragment
 import com.google.android.material.snackbar.Snackbar
 import com.google.firebase.messaging.FirebaseMessaging
+import dagger.hilt.android.AndroidEntryPoint
 import ru.netology.nmedia.R
 import ru.netology.nmedia.authorization.AppAuth
 import ru.netology.nmedia.databinding.ActivityAppBinding
+import ru.netology.nmedia.di.FirebaseModule
 import ru.netology.nmedia.fragment.NewPostFragment.Companion.contentArg
 import ru.netology.nmedia.viewmodel.AuthViewModel
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class AppActivity : AppCompatActivity() {
+
+    @Inject
+    lateinit var appAuth: AppAuth
+
+    @Inject
+    lateinit var firebaseMessaging: FirebaseMessaging
+
     private val authViewModel: AuthViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -39,7 +51,7 @@ class AppActivity : AppCompatActivity() {
 
         requestNotificationsPermission()
 
-        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+        firebaseMessaging.token.addOnSuccessListener { token ->
             Log.d("FCM_TOKEN", "Действующий токен: $token")
         }
 
@@ -79,26 +91,29 @@ class AppActivity : AppCompatActivity() {
                     menu: Menu,
                     menuInflater: MenuInflater
                 ) {
-                    menuInflater.inflate(R.menu.authorization_menu,menu)
-                        val authorized = authViewModel.isAuthorized
-                        menu.setGroupVisible(R.id.authorized,authorized)
-                        menu.setGroupVisible(R.id.unauthorized,!authorized)
+                    menuInflater.inflate(R.menu.authorization_menu, menu)
+                    val authorized = authViewModel.isAuthorized
+                    menu.setGroupVisible(R.id.authorized, authorized)
+                    menu.setGroupVisible(R.id.unauthorized, !authorized)
                 }
 
                 override fun onMenuItemSelected(menuItem: MenuItem): Boolean =
-                    when(menuItem.itemId) {
+                    when (menuItem.itemId) {
                         R.id.signIn -> {
                             navController.navigate(R.id.action_global_signInFragment)
                             true
                         }
+
                         R.id.signUp -> {
 
                             true
                         }
+
                         R.id.logout -> {
-                            AppAuth.getInstance().clearAuth()
+                            appAuth.clearAuth()
                             true
                         }
+
                         else -> {
                             false
                         }

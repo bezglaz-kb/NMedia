@@ -1,6 +1,5 @@
 package ru.netology.nmedia.repository
 
-import androidx.lifecycle.map
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -8,7 +7,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import okhttp3.Dispatcher
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import ru.netology.nmedia.api.PostApi
@@ -24,14 +22,17 @@ import ru.netology.nmedia.error.NetworkError
 import ru.netology.nmedia.error.UnknownError
 import java.io.File
 import java.io.IOException
-import kotlin.concurrent.thread
+import javax.inject.Inject
 
-class PostRepositoryImpl(private val dao: PostDao) : PostRepository {
+class PostRepositoryImpl @Inject constructor(
+    private val dao: PostDao,
+    private val apiService: PostApi,
+) : PostRepository {
     override val data = dao.getData()
         .map { posts -> posts.map { it.toPost() } }
 
     override suspend fun getAll() {
-        val posts = PostApi.service.getAll()
+        val posts = apiService.getAll()
         dao.insert(posts.map(PostEntity::fromPost))
     }
 
@@ -44,7 +45,7 @@ class PostRepositoryImpl(private val dao: PostDao) : PostRepository {
                 post.copy(attachment = Attachment(it.id, AttachmentType.IMAGE))
             } ?: post
 
-            val savedPost = PostApi.service.save(postWithAttachment)
+            val savedPost = apiService.save(postWithAttachment)
             dao.save(PostEntity.fromPost(savedPost))
             return savedPost
         } catch (e: IOException) {
@@ -57,7 +58,7 @@ class PostRepositoryImpl(private val dao: PostDao) : PostRepository {
     }
 
     private suspend fun upload(file: File): Media =
-        PostApi.service.upload(
+        apiService.upload(
             MultipartBody.Part.createFormData("file", file.name, file.asRequestBody())
         )
 
@@ -67,7 +68,7 @@ class PostRepositoryImpl(private val dao: PostDao) : PostRepository {
 
         try {
             dao.removeById(id)
-            PostApi.service.removeById(id)
+            apiService.removeById(id)
         } catch (e: Exception) {
             backup?.let { dao.save(it) }
             throw e
@@ -82,9 +83,9 @@ class PostRepositoryImpl(private val dao: PostDao) : PostRepository {
             dao.likeById(id)
 
             val response = if (wasLiked) {
-                PostApi.service.dislikeById(id)
+                apiService.dislikeById(id)
             } else {
-                PostApi.service.likeById(id)
+                apiService.likeById(id)
             }
 
             dao.save(PostEntity.fromPost(response))
@@ -101,7 +102,7 @@ class PostRepositoryImpl(private val dao: PostDao) : PostRepository {
     override fun getNewer(id: Long): Flow<Int> = flow {
         while (true) {
             delay(10_000)
-            val response = PostApi.service.getNewer(id)
+            val response = apiService.getNewer(id)
             if (!response.isSuccessful) {
                 throw ApiError(response.code(), response.message())
             }

@@ -4,14 +4,20 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import ru.netology.nmedia.api.PostApi
 import ru.netology.nmedia.authorization.AppAuth
 import ru.netology.nmedia.error.ApiError
 import ru.netology.nmedia.model.FeedModelState
 import ru.netology.nmedia.util.SingleLiveEvent
+import javax.inject.Inject
 
-class SignInViewModel : ViewModel() {
+@HiltViewModel
+class SignInViewModel @Inject constructor(
+    private val postApi: PostApi,
+    private val appAuth: AppAuth,
+) : ViewModel() {
 
     private val _state = MutableLiveData(FeedModelState())
     val state: LiveData<FeedModelState>
@@ -25,13 +31,13 @@ class SignInViewModel : ViewModel() {
         viewModelScope.launch {
             _state.value = FeedModelState(loading = true)
             try {
-                val response = PostApi.service.updateUser(login.trim(), pass.trim())
+                val response = postApi.updateUser(login.trim(), pass.trim())
                 if (!response.isSuccessful) {
                     throw ApiError(response.code(), response.message())
                 }
                 val body = response.body() ?: throw ApiError(response.code(), response.message())
 
-                AppAuth.getInstance().setAuth(body.token, body.id)
+                appAuth.setAuth(body.token, body.id)
 
                 _state.value = FeedModelState()
                 _signedIn.value = Unit

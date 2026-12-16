@@ -12,15 +12,21 @@ import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.google.gson.Gson
+import dagger.hilt.android.AndroidEntryPoint
 import ru.netology.nmedia.authorization.AppAuth
+import javax.inject.Inject
 import kotlin.jvm.java
 import kotlin.random.Random
 
+@AndroidEntryPoint
 class FCMService : FirebaseMessagingService() {
     private val action = "action"
     private val content = "content"
     private val channelId = "remote"
     private val gson = Gson()
+
+   @Inject
+   lateinit var appAuth: AppAuth
 
     override fun onCreate() {
         super.onCreate()
@@ -38,20 +44,20 @@ class FCMService : FirebaseMessagingService() {
     }
 
     override fun onNewToken(token: String) {
-        AppAuth.getInstance().sendPushToken(token)
+        appAuth.sendPushToken(token)
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
         message.data[content]?.let { rawContent ->
             try {
                 val pushMessage = gson.fromJson(rawContent, PushMessage::class.java)
-                val currentUserId = AppAuth.getInstance().state.value?.id ?: 0L
+                val currentUserId = appAuth.state.value?.id ?: 0L
 
                 when (pushMessage.recipientId) {
                     null -> handlePushMessage(pushMessage)
                     currentUserId -> handlePushMessage(pushMessage)
-                    0L -> AppAuth.getInstance().sendPushToken()
-                    else -> AppAuth.getInstance().sendPushToken()
+                    0L -> appAuth.sendPushToken()
+                    else -> appAuth.sendPushToken()
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
