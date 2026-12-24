@@ -4,8 +4,8 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.isVisible
+import androidx.paging.PagingDataAdapter
 import androidx.recyclerview.widget.DiffUtil
-import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import ru.netology.nmedia.R
@@ -27,7 +27,7 @@ interface PostListener {
 
 class PostAdapter(
     private val listener: PostListener,
-) : ListAdapter<Post, PostAdapter.PostViewHolder>(PostDiffItemCallback()) {
+) : PagingDataAdapter<Post, PostAdapter.PostViewHolder>(PostDiffItemCallback()) {
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int
@@ -40,7 +40,8 @@ class PostAdapter(
         holder: PostViewHolder,
         position: Int
     ) {
-        holder.bind(getItem(position))
+        val post = getItem(position) ?: return
+        holder.bind(post)
     }
 
     class PostViewHolder(
@@ -50,7 +51,7 @@ class PostAdapter(
         fun bind(post: Post) {
             with(binding) {
                 author.text = post.author
-                published.text = post.published.toString()
+                published.text = "#${post.id} • ${post.published}"
                 content.text = post.content
                 val BASE_URL = "http://10.0.2.2:9999"
                 val avatarUrl = post.authorAvatar?.let { filename ->

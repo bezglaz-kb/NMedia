@@ -1,5 +1,6 @@
 package ru.netology.nmedia.dao
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -12,6 +13,9 @@ import ru.netology.nmedia.entity.PostEntity
 interface PostDao {
     @Query("SELECT * FROM PostEntity WHERE hidden = 0 ORDER BY id DESC")
     fun getData(): Flow<List<PostEntity>>
+
+    @Query("SELECT * FROM PostEntity ORDER BY id DESC")
+    fun getPagingSource(): PagingSource<Int, PostEntity>
 
     @Query("UPDATE PostEntity SET hidden = 0 WHERE hidden = 1")
     suspend fun showAll()
@@ -38,4 +42,7 @@ interface PostDao {
 
     @Upsert
     suspend fun save(post: PostEntity): Long
+
+    @Query("DELETE FROM PostEntity")
+    suspend fun clear()
 }

@@ -8,10 +8,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.switchMap
 import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import androidx.paging.map
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import ru.netology.nmedia.authorization.AppAuth
@@ -42,24 +47,16 @@ class PostViewModel @Inject constructor(
     private val repository: PostRepository,
     appAuth: AppAuth,
 ) : ViewModel() {
-    val data: LiveData<FeedModel> = appAuth.state.flatMapLatest { token ->
-        repository.data
-            .map { posts ->
-                FeedModel(
-                    posts.map { post ->
-                        post.copy(ownedByMe = token?.id == post.authorId)
-                    }
-                )
+    val data: Flow<PagingData<Post>> = repository.data
+        .cachedIn(viewModelScope)
+        .flatMapLatest { pagingData ->
+            appAuth.state.map { token ->
+                pagingData.map { post ->
+                    post.copy(ownedByMe = token?.id == post.authorId)
+                }
             }
-    }
-        .asLiveData(Dispatchers.Default)
+        }
 
-
-    val newerCount = data.switchMap {
-        repository.getNewer(it.posts.firstOrNull()?.id ?: 0)
-            .catch { _state.postValue(FeedModelState(error = true)) }
-            .asLiveData(Dispatchers.Default)
-    }
     private val _state = MutableLiveData(FeedModelState())
     val state: LiveData<FeedModelState>
         get() = _state
@@ -175,5 +172,11 @@ class PostViewModel @Inject constructor(
 
     fun removePhoto() {
         _photo.value = null
+    }
+
+    val selectedPost = MutableLiveData<Post?>(null)
+
+    fun selectPost(post: Post) {
+        selectedPost.value = post
     }
 }

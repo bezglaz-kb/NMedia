@@ -30,12 +30,10 @@ class PostFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        val binding = FragmentPostBinding.inflate(layoutInflater)
-        val postId = arguments?.idArg?.toLongOrNull() ?: findNavController().navigateUp()
+        val binding = FragmentPostBinding.inflate(inflater, container, false)
         val baseUrl = "http://10.0.2.2:9999"
 
-        viewModel.data.observe(viewLifecycleOwner) { state ->
-            val post = state.posts.find { it.id == postId }
+        viewModel.selectedPost.observe(viewLifecycleOwner) { post ->
             if (post == null) {
                 findNavController().navigateUp()
                 return@observe
@@ -94,6 +92,7 @@ class PostFragment : Fragment() {
                             when (item.itemId) {
                                 R.id.remove -> {
                                     viewModel.removeById(post.id)
+                                    findNavController().navigateUp()
                                     true
                                 }
 

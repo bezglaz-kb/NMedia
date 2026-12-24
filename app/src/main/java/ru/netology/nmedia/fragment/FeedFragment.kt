@@ -7,13 +7,20 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.viewModels
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
+import androidx.paging.LoadState
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import ru.netology.nmedia.R
 import ru.netology.nmedia.adapter.PostAdapter
 import ru.netology.nmedia.adapter.PostListener
+import ru.netology.nmedia.authorization.AppAuth
 import ru.netology.nmedia.databinding.FragmentFeedBinding
 import ru.netology.nmedia.dto.Attachment
 import ru.netology.nmedia.dto.Post
@@ -21,19 +28,22 @@ import ru.netology.nmedia.fragment.NewPostFragment.Companion.contentArg
 import ru.netology.nmedia.fragment.PostFragment.Companion.idArg
 import ru.netology.nmedia.viewmodel.PostViewModel
 import ru.netology.nmedia.fragment.ImageFragment.Companion.imageUrlArg
+import javax.inject.Inject
 
 
 @AndroidEntryPoint
 class FeedFragment : Fragment() {
+
+    @Inject
+    lateinit var appAuth: AppAuth
+    val viewModel: PostViewModel by activityViewModels()
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
         val binding = FragmentFeedBinding.inflate(layoutInflater)
-
-
-        val viewModel: PostViewModel by viewModels()
 
         val adapter = PostAdapter(
             object : PostListener {
@@ -78,10 +88,11 @@ class FeedFragment : Fragment() {
                 }
 
                 override fun onPostClick(post: Post) {
+                    viewModel.selectPost(post)
                     findNavController().navigate(
                         R.id.action_feedFragment_to_postFragment,
                         Bundle().apply {
-                            idArg = post.id.toString() // Передаем ID поста во фрагмент деталей
+                            idArg = post.id.toString()
                         }
                     )
                 }
@@ -90,45 +101,66 @@ class FeedFragment : Fragment() {
 
         binding.list.adapter = adapter
 
-        var shouldScrollToTop = false
-
-        viewModel.data.observe(viewLifecycleOwner) { state ->
-            adapter.submitList(state.posts) {
-                if (shouldScrollToTop) {
-                    binding.list.smoothScrollToPosition(0)
-                    shouldScrollToTop = false
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.data.collectLatest { pagingData ->
+                    adapter.submitData(pagingData)
                 }
             }
-            binding.emptyText.isVisible = state.empty
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                appAuth.state.collectLatest {
+                    adapter.refresh()
+                }
+            }
+        }
+
+        adapter.registerAdapterDataObserver(object : androidx.recyclerview.widget.RecyclerView.AdapterDataObserver() {
+            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
+                if (positionStart == 0) {
+                    binding.list.smoothScrollToPosition(0)
+                }
+            }
+        })
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                adapter.loadStateFlow.collectLatest { state ->
+                    binding.swipeRefreshLayout.isRefreshing =
+                        state.refresh is LoadState.Loading ||
+                                state.prepend is LoadState.Loading ||
+                                state.append is LoadState.Loading
+
+                    binding.emptyText.isVisible =
+                        state.refresh is LoadState.NotLoading && adapter.itemCount == 0
+
+                    if (state.refresh is LoadState.Error) {
+                        Snackbar.make(binding.root, R.string.network_error, Snackbar.LENGTH_LONG)
+                            .setAction(R.string.retry) {
+                                adapter.retry()
+                            }
+                            .show()
+                    }
+                }
+            }
         }
 
         viewModel.state.observe(viewLifecycleOwner) { state ->
             binding.progress.isVisible = state.loading
-            binding.swipeRefreshLayout.isRefreshing = state.refreshing
             if (state.error) {
                 Snackbar.make(binding.root, R.string.network_error, Snackbar.LENGTH_LONG)
                     .setAction(R.string.retry) {
-                        viewModel.load()
+                        adapter.refresh()
                     }
                     .show()
             }
         }
 
-        viewModel.newerCount.observe(viewLifecycleOwner) { count ->
-            println(count)
-            if (count > 0) {
-                binding.newerPostsButton.isVisible = true
-                binding.newerPostsButton.text = "Свежие записи"
-            }
+        binding.swipeRefreshLayout.setOnRefreshListener {
+            adapter.refresh()
         }
-
-        binding.newerPostsButton.setOnClickListener {
-            binding.newerPostsButton.isVisible = false
-            shouldScrollToTop = true
-            viewModel.showNewPosts()
-        }
-
-        binding.swipeRefreshLayout.setOnRefreshListener { viewModel.refresh() }
 
         binding.add.setOnClickListener {
             viewModel.cancelEdit()
