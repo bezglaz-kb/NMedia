@@ -26,8 +26,6 @@ interface PostApi {
         @Field("login") login: String,
         @Field("pass") pass: String
     ): Response<Token>
-    @GET("posts")
-    suspend fun getAll(): List<Post>
 
     @GET("posts/latest")
     suspend fun getLatest(@Query("count") count: Int): Response<List<Post>>

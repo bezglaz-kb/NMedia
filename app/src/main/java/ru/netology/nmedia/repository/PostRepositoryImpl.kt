@@ -58,10 +58,6 @@ class PostRepositoryImpl @Inject constructor(
     ).flow
         .map { it.map(PostEntity::toPost) }
 
-    override suspend fun getAll() {
-        val posts = apiService.getAll()
-        dao.insert(posts.map(PostEntity::fromPost))
-    }
 
     override suspend fun save(post: Post, image: File?): Post {
         try {
@@ -124,24 +120,5 @@ class PostRepositoryImpl @Inject constructor(
 
     override suspend fun shareById(id: Long) {
         dao.shareById(id)
-    }
-
-    override fun getNewer(id: Long): Flow<Int> = flow {
-        while (true) {
-            delay(10_000)
-            val response = apiService.getNewer(id)
-            if (!response.isSuccessful) {
-                throw ApiError(response.code(), response.message())
-            }
-            val body = response.body() ?: throw ApiError(response.code(), response.message())
-            dao.insert(body.map { PostEntity.fromPost(it, hidden = true) })
-            emit(body.size)
-        }
-    }
-        .catch { e -> throw AppError.from(e) }
-        .flowOn(Dispatchers.Default)
-
-    override suspend fun showAll() {
-        dao.showAll()
     }
 }

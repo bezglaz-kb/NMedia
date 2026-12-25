@@ -46,7 +46,7 @@ data class PostEntity(
 
     companion object {
         @SuppressLint("NewApi")
-        fun fromPost(post: Post, hidden: Boolean = false): PostEntity = with(post) { // <-- проверьте, что здесь есть ", hidden: Boolean = false"
+        fun fromPost(post: Post, hidden: Boolean = false): PostEntity = with(post) {
             PostEntity(
                 id = post.id,
                 author = post.author,

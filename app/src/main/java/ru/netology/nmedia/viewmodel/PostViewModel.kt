@@ -71,36 +71,6 @@ class PostViewModel @Inject constructor(
     val errorEvent: LiveData<String>
         get() = _errorEvent
 
-    init {
-        load()
-    }
-
-    fun load() {
-        viewModelScope.launch {
-            _state.value = FeedModelState(loading = true)
-
-            try {
-                repository.getAll()
-                _state.value = FeedModelState()
-            } catch (_: Exception) {
-                _state.value = FeedModelState(error = true)
-            }
-        }
-    }
-
-    fun refresh() {
-        viewModelScope.launch {
-            _state.value = FeedModelState(refreshing = true)
-
-            try {
-                repository.getAll()
-                _state.value = FeedModelState()
-            } catch (_: Exception) {
-                _state.value = FeedModelState(error = true)
-            }
-        }
-    }
-
     fun save() {
         viewModelScope.launch {
             edited.value?.let {
@@ -155,10 +125,6 @@ class PostViewModel @Inject constructor(
         viewModelScope.launch {
             repository.shareById(id)
         }
-    }
-
-    fun showNewPosts() = viewModelScope.launch {
-        repository.showAll()
     }
 
     private val _photo = MutableLiveData<PhotoModel?>(null)
